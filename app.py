@@ -1,7 +1,9 @@
 import os
 import re
+import secrets
 import sqlite3
 
+import qrcode
 from flask import Flask, g, render_template, request
 
 SCHEMA = """
@@ -40,15 +42,23 @@ def validate(form):
     return errors
 
 
+def make_qr(token, qr_dir):
+    path = os.path.join(qr_dir, f"{token}.png")
+    qrcode.make(token).save(path)
+    return path
+
+
 def create_app(config=None):
     app = Flask(__name__)
     app.config.update(
         DATABASE=os.path.join(app.instance_path, "app.db"),
+        QR_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)), "qrcodes"),
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev"),
     )
     if config:
         app.config.update(config)
     os.makedirs(os.path.dirname(app.config["DATABASE"]), exist_ok=True)
+    os.makedirs(app.config["QR_DIR"], exist_ok=True)
 
     @app.before_request
     def _bind_db_path():
@@ -67,15 +77,18 @@ def create_app(config=None):
         form = {f: request.form.get(f, "").strip() for f in FIELDS}
         form["email"] = form["email"].lower()
         errors = validate(form)
+        token = secrets.token_urlsafe(16)
         if not errors:
             try:
                 with get_db() as db:
                     db.execute(
-                        "INSERT INTO attendees (name, email, organization, phone) VALUES (?, ?, ?, ?)",
-                        [form[f] for f in FIELDS],
+                        "INSERT INTO attendees (name, email, organization, phone, token) VALUES (?, ?, ?, ?, ?)",
+                        [form[f] for f in FIELDS] + [token],
                     )
             except sqlite3.IntegrityError:
                 errors["email"] = "This email is already registered."
+            else:
+                make_qr(token, app.config["QR_DIR"])
         if errors:
             return render_template("register.html", form=form, errors=errors), 400
         return render_template("thanks.html", name=form["name"])
