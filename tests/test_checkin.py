@@ -43,3 +43,10 @@ def test_unknown_or_empty_token(client, app):
     assert scan(client, "nope").status_code == 404
     assert scan(client, "").status_code == 404
     assert client.post("/api/checkin", data="junk").status_code == 404
+
+
+def test_scanner_page_gated_then_served(client, app):
+    assert client.get("/checkin").status_code == 302
+    login(client, app)
+    r = client.get("/checkin")
+    assert r.status_code == 200 and "html5-qrcode" in r.text and 'id="token"' in r.text
