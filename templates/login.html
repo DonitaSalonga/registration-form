@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Staff login{% endblock %}
+{% block body %}
+<h1>Staff login</h1>
+<form method="post">
+  <label for="password">Password</label>
+  <input id="password" name="password" type="password" required autofocus>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <button type="submit">Log in</button>
+</form>
+{% endblock %}
