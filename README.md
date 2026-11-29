@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/logo.png" alt="Event Registration logo: a ticket with a check mark" width="200">
+</p>
+
 <h1 align="center">Event Registration</h1>
 
 <p align="center"><b>Register once. Get a QR ticket by email. Scan it at the door.</b><br>
