@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Staff login{% endblock %}
+{% block nav %}<a href="{{ url_for('register') }}">Registration</a>{% endblock %}
+{% block heading %}Staff login{% endblock %}
+{% block subheading %}Enter the staff password to open check-in{% endblock %}
+{% block body %}
+<form method="post" class="grid single">
+  <div class="field">
+    <label for="password">Password*</label>
+    <input id="password" name="password" type="password" placeholder="Enter staff password" required autofocus
+           {% if error %}aria-invalid="true" aria-describedby="pw-err"{% endif %}>
+    {% if error %}<p class="error" id="pw-err">{{ error }}</p>{% endif %}
+  </div>
+  <div class="actions"><button type="submit">Log in</button></div>
+</form>
+{% endblock %}

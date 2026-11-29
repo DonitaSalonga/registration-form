@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block heading %}You’re registered, {{ name }}!{% endblock %}
+{% block subheading %}Thanks for signing up{% endblock %}
+{% block body %}
+<section class="card narrow">
+  {% if email_sent %}
+  <p>Your QR ticket has been sent to your email. Show it at check-in.</p>
+  {% else %}
+  <p class="error">Registration saved, but we could not email your ticket. Please contact the organizers.</p>
+  {% endif %}
+</section>
+{% endblock %}
