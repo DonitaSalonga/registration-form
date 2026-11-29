@@ -1,13 +1,16 @@
 {% extends "base.html" %}
+{% block heading %}Let’s get you registered{% endblock %}
+{% block subheading %}Enter your details to get your QR ticket{% endblock %}
 {% block body %}
-<h1>Event Registration</h1>
-<form method="post" novalidate>
-  {% for field, label, type in [("name","Full Name","text"),("email","Email Address","email"),("organization","Organization","text"),("phone","Contact Number","tel")] %}
-  <label for="{{ field }}">{{ label }}</label>
-  <input id="{{ field }}" name="{{ field }}" type="{{ type }}" value="{{ form.get(field, '') }}" required
-         {% if errors.get(field) %}aria-invalid="true" aria-describedby="{{ field }}-err"{% endif %}>
-  {% if errors.get(field) %}<p class="error" id="{{ field }}-err">{{ errors[field] }}</p>{% endif %}
+<form method="post" novalidate class="grid">
+  {% for field, label, type, ph in [("name","Full Name","text","Enter your Full Name"),("email","Email Address","email","Enter your Email Address"),("organization","Organization","text","Enter your Organization"),("phone","Contact Number","tel","Enter your Contact Number")] %}
+  <div class="field">
+    <label for="{{ field }}">{{ label }}*</label>
+    <input id="{{ field }}" name="{{ field }}" type="{{ type }}" placeholder="{{ ph }}" value="{{ form.get(field, '') }}" required
+           {% if errors.get(field) %}aria-invalid="true" aria-describedby="{{ field }}-err"{% endif %}>
+    {% if errors.get(field) %}<p class="error" id="{{ field }}-err">{{ errors[field] }}</p>{% endif %}
+  </div>
   {% endfor %}
-  <button type="submit">Register</button>
+  <div class="actions"><button type="submit">Register</button></div>
 </form>
 {% endblock %}

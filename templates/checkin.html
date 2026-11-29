@@ -1,13 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Check-in{% endblock %}
+{% block nav %}<a href="{{ url_for('register') }}">Registration</a>{% endblock %}
+{% block heading %}Check-in{% endblock %}
+{% block subheading %}Scan a ticket QR code or type the token{% endblock %}
 {% block body %}
-<h1>Check-in</h1>
-<div id="reader"></div>
-<form id="manual">
-  <label for="token">Scanner / manual entry</label>
-  <input id="token" name="token" autocomplete="off" autofocus>
-</form>
-<p id="result" role="status" aria-live="polite"></p>
+<section class="card">
+  <div id="reader"></div>
+  <form id="manual" class="field">
+    <label for="token">Scanner / manual entry</label>
+    <input id="token" name="token" placeholder="Scan or paste ticket token, then press Enter" autocomplete="off" autofocus>
+  </form>
+  <p id="result" role="status" aria-live="polite"></p>
+</section>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
 const result = document.getElementById("result");

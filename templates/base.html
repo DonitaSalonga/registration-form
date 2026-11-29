@@ -4,9 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Event Registration{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-<main>{% block body %}{% endblock %}</main>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('register') }}"><span class="logo" aria-hidden="true"></span>Event Registration</a>
+  <nav>{% block nav %}<a href="{{ url_for('checkin_page') }}">Staff check-in</a>{% endblock %}</nav>
+</header>
+<main>
+  <h1>{% block heading %}{% endblock %}</h1>
+  <p class="sub">{% block subheading %}{% endblock %}</p>
+  {% block body %}{% endblock %}
+</main>
 </body>
 </html>
