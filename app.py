@@ -1,7 +1,8 @@
 import os
+import re
 import sqlite3
 
-from flask import Flask, g
+from flask import Flask, g, render_template, request
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS attendees (
@@ -25,6 +26,20 @@ def get_db():
     return g.db
 
 
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+PHONE_RE = re.compile(r"^\+?[\d\s\-()]{7,20}$")
+FIELDS = ("name", "email", "organization", "phone")
+
+
+def validate(form):
+    errors = {f: "Required." for f in FIELDS if not form[f]}
+    if "email" not in errors and not EMAIL_RE.match(form["email"]):
+        errors["email"] = "Enter a valid email address."
+    if "phone" not in errors and not PHONE_RE.match(form["phone"]):
+        errors["phone"] = "Enter a valid contact number."
+    return errors
+
+
 def create_app(config=None):
     app = Flask(__name__)
     app.config.update(
@@ -44,6 +59,26 @@ def create_app(config=None):
         db = g.pop("db", None)
         if db is not None:
             db.close()
+
+    @app.route("/", methods=["GET", "POST"])
+    def register():
+        if request.method == "GET":
+            return render_template("register.html", form={}, errors={})
+        form = {f: request.form.get(f, "").strip() for f in FIELDS}
+        form["email"] = form["email"].lower()
+        errors = validate(form)
+        if not errors:
+            try:
+                with get_db() as db:
+                    db.execute(
+                        "INSERT INTO attendees (name, email, organization, phone) VALUES (?, ?, ?, ?)",
+                        [form[f] for f in FIELDS],
+                    )
+            except sqlite3.IntegrityError:
+                errors["email"] = "This email is already registered."
+        if errors:
+            return render_template("register.html", form=form, errors=errors), 400
+        return render_template("thanks.html", name=form["name"])
 
     with sqlite3.connect(app.config["DATABASE"]) as conn:
         conn.executescript(SCHEMA)
