@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Event Registration</h1>
+<form method="post" novalidate>
+  {% for field, label, type in [("name","Full Name","text"),("email","Email Address","email"),("organization","Organization","text"),("phone","Contact Number","tel")] %}
+  <label for="{{ field }}">{{ label }}</label>
+  <input id="{{ field }}" name="{{ field }}" type="{{ type }}" value="{{ form.get(field, '') }}" required
+         {% if errors.get(field) %}aria-invalid="true" aria-describedby="{{ field }}-err"{% endif %}>
+  {% if errors.get(field) %}<p class="error" id="{{ field }}-err">{{ errors[field] }}</p>{% endif %}
+  {% endfor %}
+  <button type="submit">Register</button>
+</form>
+{% endblock %}
