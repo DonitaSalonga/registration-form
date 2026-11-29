@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% block body %}
 <h1>You're registered, {{ name }}!</h1>
-<p>Your confirmation will be sent to your email.</p>
+{% if email_sent %}
+<p>Your QR ticket has been sent to your email.</p>
+{% else %}
+<p class="error">Registration saved, but we could not email your ticket. Please contact the organizers.</p>
+{% endif %}
 {% endblock %}
