@@ -1,10 +1,12 @@
+import hmac
 import os
 import re
 import secrets
 import sqlite3
+from datetime import datetime, timezone
 
 import qrcode
-from flask import Flask, g, render_template, request
+from flask import Flask, g, jsonify, redirect, render_template, request, session, url_for
 
 import mailer
 
@@ -56,6 +58,7 @@ def create_app(config=None):
         DATABASE=os.path.join(app.instance_path, "app.db"),
         QR_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)), "qrcodes"),
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev"),
+        STAFF_PASSWORD=os.environ.get("STAFF_PASSWORD"),
         SMTP_HOST=os.environ.get("SMTP_HOST", "smtp.gmail.com"),
         SMTP_PORT=int(os.environ.get("SMTP_PORT", "465")),
         SMTP_USER=os.environ.get("SMTP_USER"),
@@ -106,6 +109,44 @@ def create_app(config=None):
         except Exception:
             app.logger.exception("ticket email failed for %s", form["email"])
         return render_template("thanks.html", name=form["name"], email_sent=email_sent)
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        error = None
+        if request.method == "POST":
+            expected = app.config["STAFF_PASSWORD"]
+            given = request.form.get("password", "")
+            # unset password denies everyone
+            if expected and hmac.compare_digest(given.encode(), expected.encode()):
+                session["staff"] = True
+                return redirect(url_for("checkin_page"))
+            error = "Wrong password."
+        return render_template("login.html", error=error), (401 if error else 200)
+
+    @app.route("/checkin")
+    def checkin_page():
+        if not session.get("staff"):
+            return redirect(url_for("login"))
+        return "Check-in scanner coming in step 4.2", 200
+
+    @app.route("/api/checkin", methods=["POST"])
+    def api_checkin():
+        if not session.get("staff"):
+            return jsonify(status="unauthorized"), 401
+        token = (request.get_json(silent=True) or {}).get("token", "")
+        token = token.strip() if isinstance(token, str) else ""
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        with get_db() as db:
+            row = db.execute("SELECT name FROM attendees WHERE token = ?", [token]).fetchone()
+            if not token or row is None:
+                return jsonify(status="not_found"), 404
+            done = db.execute(
+                "UPDATE attendees SET checked_in_at = ? WHERE token = ? AND checked_in_at IS NULL", [now, token]
+            ).rowcount
+            if done:
+                return jsonify(status="checked_in", name=row["name"], at=now)
+            at = db.execute("SELECT checked_in_at FROM attendees WHERE token = ?", [token]).fetchone()[0]
+        return jsonify(status="already_checked_in", name=row["name"], at=at)
 
     with sqlite3.connect(app.config["DATABASE"]) as conn:
         conn.executescript(SCHEMA)
