@@ -127,7 +127,7 @@ def create_app(config=None):
     def checkin_page():
         if not session.get("staff"):
             return redirect(url_for("login"))
-        return "Check-in scanner coming in step 4.2", 200
+        return render_template("checkin.html")
 
     @app.route("/api/checkin", methods=["POST"])
     def api_checkin():

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Check-in{% endblock %}
+{% block body %}
+<h1>Check-in</h1>
+<div id="reader"></div>
+<form id="manual">
+  <label for="token">Scanner / manual entry</label>
+  <input id="token" name="token" autocomplete="off" autofocus>
+</form>
+<p id="result" role="status" aria-live="polite"></p>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+const result = document.getElementById("result");
+const input = document.getElementById("token");
+let last = {token: "", at: 0};
+
+async function checkin(token) {
+  token = token.trim();
+  if (!token || (token === last.token && Date.now() - last.at < 3000)) return;
+  last = {token, at: Date.now()};
+  try {
+    const r = await fetch("/api/checkin", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({token})});
+    const d = await r.json();
+    const msg = {
+      checked_in: ["ok", `Checked In: ${d.name}`],
+      already_checked_in: ["warn", `Already checked in at ${d.at}: ${d.name}`],
+      not_found: ["bad", "Unknown ticket"],
+      unauthorized: ["bad", "Session expired, reload and log in"],
+    }[d.status] || ["bad", "Error"];
+    result.className = msg[0];
+    result.textContent = msg[1];
+  } catch (e) {
+    result.className = "bad";
+    result.textContent = "Network error, try again";
+  }
+}
+
+document.getElementById("manual").addEventListener("submit", e => {
+  e.preventDefault();
+  checkin(input.value);
+  input.value = "";
+  input.focus();
+});
+
+if (window.Html5QrcodeScanner) {
+  new Html5QrcodeScanner("reader", {fps: 10, qrbox: 250}, false).render(checkin, () => {});
+} else {
+  result.textContent = "Camera scanner unavailable (offline?). Use the input above.";
+}
+</script>
+{% endblock %}
