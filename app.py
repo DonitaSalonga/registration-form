@@ -6,6 +6,8 @@ import sqlite3
 import qrcode
 from flask import Flask, g, render_template, request
 
+import mailer
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS attendees (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -54,6 +56,10 @@ def create_app(config=None):
         DATABASE=os.path.join(app.instance_path, "app.db"),
         QR_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)), "qrcodes"),
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev"),
+        SMTP_HOST=os.environ.get("SMTP_HOST", "smtp.gmail.com"),
+        SMTP_PORT=int(os.environ.get("SMTP_PORT", "465")),
+        SMTP_USER=os.environ.get("SMTP_USER"),
+        SMTP_PASS=os.environ.get("SMTP_PASS"),
     )
     if config:
         app.config.update(config)
@@ -88,10 +94,18 @@ def create_app(config=None):
             except sqlite3.IntegrityError:
                 errors["email"] = "This email is already registered."
             else:
-                make_qr(token, app.config["QR_DIR"])
+                qr_path = make_qr(token, app.config["QR_DIR"])
         if errors:
             return render_template("register.html", form=form, errors=errors), 400
-        return render_template("thanks.html", name=form["name"])
+        email_sent = False
+        try:
+            mailer.send_ticket(app.config, form["email"], form["name"], qr_path)
+            with get_db() as db:
+                db.execute("UPDATE attendees SET email_sent = 1 WHERE token = ?", [token])
+            email_sent = True
+        except Exception:
+            app.logger.exception("ticket email failed for %s", form["email"])
+        return render_template("thanks.html", name=form["name"], email_sent=email_sent)
 
     with sqlite3.connect(app.config["DATABASE"]) as conn:
         conn.executescript(SCHEMA)
