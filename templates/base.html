@@ -7,11 +7,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="{{ url_for('register') }}"><span class="logo" aria-hidden="true"></span>Event Registration</a>
+  <a class="brand" href="{{ url_for('register') }}"><img class="logo" src="{{ url_for('static', filename='logo.png') }}" alt="">Event Registration</a>
   <nav>{% block nav %}<a href="{{ url_for('checkin_page') }}">Staff check-in</a>{% endblock %}</nav>
 </header>
 <main>
